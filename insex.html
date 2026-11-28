@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TKILL.COM - Tap Xu, Tự Duyệt Thẻ & Đổi Xu Qua Tiền</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- FIREBASE SDK CDN -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #0b0e14; color: #fff; height: 100vh; width: 100vw; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.3s ease; }
+
+        .app-container {
+            width: 100vw; height: 100vh; max-width: 100%; max-height: 100%;
+            background: #121621; display: flex; flex-direction: column; position: relative;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.2); border: 1px solid #1f293d; overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        body.mode-pc .app-container { max-width: 480px; max-height: 920px; border-radius: 16px; border: 2px solid #00f0ff; }
+        body.mode-mobile .app-container { max-width: 100% !important; max-height: 100% !important; border-radius: 0 !important; border: none !important; }
+
+        .top-bar {
+            height: 50px; background: #1a202c; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 15px; border-bottom: 1px solid #2d3748; z-index: 100; flex-shrink: 0;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .menu-btn { font-size: 22px; color: #00f0ff; cursor: pointer; }
+        .brand { font-family: 'Orbitron'; font-weight: 900; color: #00f0ff; font-size: 15px; letter-spacing: 1px; }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .coin-badge { font-size: 11px; background: rgba(252,238,10,0.15); color: #fcee0a; padding: 4px 8px; border-radius: 6px; border: 1px solid #fcee0a; font-family: monospace; font-weight: bold; }
+
+        #side-menu {
+            position: absolute; top: 0; left: -100%; width: 75%; max-width: 300px; height: 100%; background: #161b22; z-index: 400;
+            border-right: 2px solid #00f0ff; transition: left 0.3s ease; padding: 20px; display: flex; flex-direction: column; gap: 8px;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.8); overflow-y: auto;
+        }
+        #side-menu.open { left: 0; }
+        .menu-title { font-family: 'Orbitron'; color: #00f0ff; font-size: 14px; border-bottom: 1px solid #2d3748; padding-bottom: 10px; }
+        .menu-item { background: #21262d; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 10px; color: #fff; border: 1px solid #30363d; }
+        .menu-item:active { background: #00f0ff; color: #000; }
+
+        #authScreen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #121621; z-index: 500;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 25px; gap: 12px; overflow-y: auto;
+        }
+        .auth-input { width: 100%; max-width: 400px; background: #0b0e14; border: 1px solid #30363d; color: #fff; padding: 12px; border-radius: 8px; font-size: 14px; outline: none; }
+        .auth-btn { width: 100%; max-width: 400px; background: linear-gradient(135deg, #00f0ff, #0077ff); color: #000; border: none; padding: 12px; border-radius: 8px; font-family: 'Orbitron'; font-weight: bold; font-size: 12px; cursor: pointer; }
+
+        .view-content { flex: 1; overflow-y: auto; padding: 15px; display: none; flex-direction: column; align-items: center; }
+        .view-content.active { display: flex; }
+
+        .tap-circle {
+            width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #00f0ff 0%, #0077ff 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+            box-shadow: 0 0 30px rgba(0,240,255,0.4); border: 4px solid #fff; margin: 10px 0; transition: transform 0.05s; flex-shrink: 0;
+        }
+        .tap-circle:active { transform: scale(0.92); }
+        .tap-text { font-family: 'Orbitron'; font-size: 28px; font-weight: 900; color: #000; }
+        .tap-sub { font-size: 10px; font-weight: bold; color: #000; margin-top: 2px; }
+
+        .btn-action { width: 100%; background: linear-gradient(135deg, #ff0055, #ff5500); color: #fff; border: none; padding: 12px; border-radius: 8px; font-family: 'Orbitron'; font-weight: bold; font-size: 12px; cursor: pointer; text-align: center; margin-top: 10px; }
+        .btn-action:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+        .btn-auto { width: 100%; background: linear-gradient(135deg, #00f0ff, #0077ff); color: #000; border: none; padding: 11px; border-radius: 8px; font-family: 'Orbitron'; font-weight: bold; font-size: 12px; cursor: pointer; text-align: center; margin-top: 8px; }
+        .btn-auto.active { background: linear-gradient(135deg, #00ff66, #009933); color: #000; }
+        .warning-box { background: rgba(255,0,0,0.15); border: 1px solid #ff0000; color: #ff5555; padding: 10px; border-radius: 8px; font-size: 11px; font-weight: bold; text-align: center; line-height: 1.4; margin-bottom: 10px; width: 100%; }
+
+        .card { width: 100%; max-width: 450px; background: #1a202c; border: 1px solid #2d3748; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        .card select, .card input { width: 100%; background: #0b0e14; color: #fff; border: 1px solid #4a5568; padding: 9px; border-radius: 6px; font-size: 12px; margin-top: 5px; margin-bottom: 8px; outline: none; }
+        .card label { font-size: 11px; color: #a0aec0; font-weight: bold; display: block; margin-top: 4px; }
+
+        #notiModal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 700;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .noti-box { width: 100%; max-width: 400px; background: #1a202c; border: 2px solid #00f0ff; border-radius: 12px; padding: 20px; text-align: center; }
+
+        #authErrorModal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 850;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .error-box { width: 100%; max-width: 380px; background: #1a202c; border: 2px solid #ff0055; border-radius: 12px; padding: 20px; text-align: center; }
+
+        .toast { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); color: #00f0ff; padding: 8px 16px; border-radius: 20px; font-size: 11px; border: 1px solid #00f0ff; display: none; z-index: 800; text-align: center; white-space: nowrap; }
+    </style>
+</head>
+<body class="mode-pc">
+
+    <div class="app-container">
+        <!-- AUTH SCREEN -->
+        <div id="authScreen">
+            <h1 style="font-family:'Orbitron'; color:#00f0ff; font-size:20px;">TKILL.COM</h1>
+            <p style="font-size:11px; color:#a0aec0; text-align:center;">Hệ thống Cày Xu & Cổng Thanh Toán NKPay</p>
+            <input type="text" id="authUsername" class="auth-input" placeholder="Tên tài khoản (không dấu cách)...">
+            <input type="password" id="authPassword" class="auth-input" placeholder="Mật khẩu...">
+            <button class="auth-btn" style="background: linear-gradient(135deg, #00ff66, #008833); color:#000;" onclick="handleAuth('login')">🔑 ĐĂNG NHẬP HỆ THỐNG</button>
+            <button class="auth-btn" onclick="handleAuth('register')">📝 ĐĂNG KÝ TÀI KHOẢN MỚI</button>
+        </div>
+
+        <!-- TOP BAR -->
+        <div class="top-bar">
+            <div class="header-left">
+                <div class="menu-btn" onclick="toggleSideMenu()">☰</div>
+                <div class="brand">TKILL.COM</div>
+            </div>
+            <div class="header-right">
+                <div style="font-size:10px; background:rgba(0,240,255,0.15); color:#00f0ff; padding:3px 6px; border-radius:6px; cursor:pointer;" onclick="showNotiModal()">📢 Thông Báo</div>
+                <div class="coin-badge" id="headerCoins">🪙 0 Xu</div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR 3 GẠCH -->
+        <div id="side-menu">
+            <div class="menu-title">MENU TKILL.COM</div>
+            <div class="menu-item" onclick="switchView('home')">🏠 Trang Chủ Tap Xu</div>
+            <div class="menu-item" onclick="switchView('xuToCash')" style="border-color:#00ff66; color:#00ff66;">💰 Đổi Xu Qua Tiền (NKPay)</div>
+            <div class="menu-item" onclick="switchView('cashout')" style="border-color:#ffe600; color:#ffe600;">💵 Gạch Thẻ Qua Tiền (NKPay)</div>
+            <div class="menu-item" onclick="switchView('deposit')" style="border-color:#00f0ff; color:#00f0ff;">💳 Nạp Xu Qua NKCard (Auto)</div>
+            <div class="menu-item" onclick="switchView('upgrade')">⚡ Nâng Cấp & Auto Tap</div>
+            <div class="menu-item" onclick="switchView('giftcode')">🎁 Nhập Giftcode</div>
+            <div class="menu-item" onclick="switchView('shortlink')">🔗 Vượt Link 4M (+100 Xu)</div>
+            <div class="menu-item" onclick="switchView('redeem')">🎁 Đổi Thẻ NKCARD (Auto 60s)</div>
+            <div class="menu-item" onclick="switchView('history')">📜 Lịch Sử Đổi Thẻ Của Tôi</div>
+            <div class="menu-item" onclick="switchView('profile')">👤 Thông Tin Cá Nhân & Đổi MK</div>
+            <div class="menu-item" onclick="logout()" style="margin-top:auto; background:#ff0055; color:#fff;">🚪 Đăng Xuất</div>
+        </div>
+
+        <!-- VIEW 1: TRANG CHỦ TAP -->
+        <div class="view-content active" id="view-home">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:2px;">CÀY XU TAP NGAY</h3>
+            <p style="font-size:11px; color:#a0aec0; margin-top:2px;">Tài khoản: <b style="color:#00f0ff;" id="homeUsernameDisplay">---</b></p>
+            <p style="font-size:11px; color:#a0aec0; margin-top:2px;">Số Xu: <span id="homeCoins" style="color:#fcee0a; font-weight:bold;">0</span></p>
+            
+            <div style="display: flex; gap: 8px; margin: 8px 0; width: 100%; max-width: 400px;">
+                <button onclick="setThemeMode('mobile')" style="flex:1; background:#21262d; border:1px solid #00f0ff; color:#00f0ff; padding:6px; font-size:10px; font-weight:bold; border-radius:6px; cursor:pointer;">📱 Giao Diện Mobile</button>
+                <button onclick="setThemeMode('pc')" style="flex:1; background:#21262d; border:1px solid #00f0ff; color:#00f0ff; padding:6px; font-size:10px; font-weight:bold; border-radius:6px; cursor:pointer;">💻 Giao Diện PC</button>
+            </div>
+
+            <div class="tap-circle" ontouchstart="doTap(event)" onmousedown="doTap(event)">
+                <div class="tap-text">TAP</div>
+                <div class="tap-sub" id="tapRewardLabel">1TAP / 2XU</div>
+            </div>
+            <p style="font-size:10px; color:#6b7280; text-align:center;">💡 Auto-click & phím Enter thoải mái, không giới hạn tốc độ!</p>
+        </div>
+
+        <!-- VIEW MỚI: ĐỔI XU QUA TIỀN MẶT VỀ VÍ NKPAY (500K XU = 23K VNĐ -> 200M XU) -->
+        <div class="view-content" id="view-xuToCash">
+            <h3 style="font-family:'Orbitron'; color:#00ff66; margin-top:5px;">ĐỔI XU QUA TIỀN</h3>
+            <p style="font-size:11px; color:#a0aec0; margin-top:3px; text-align:center;">Rút tiền mặt về ví <b>NKPay</b> (500.000 Xu = 23.000 VNĐ)</p>
+
+            <div class="card" style="margin-top:10px; border-color:#00ff66;">
+                <div style="background:rgba(0,255,102,0.12); border:1px dashed #00ff66; padding:8px; border-radius:6px; font-size:11px; color:#00ff66; margin-bottom:10px; text-align:center; font-weight:bold;">
+                    💎 Hạn mức: 500.000 Xu (23.000đ) ➔ Tối đa 200.000.000 Xu (9.200.000đ)
+                </div>
+
+                <label>1. Nhập số Xu muốn đổi (500,000 - 200,000,000):</label>
+                <input type="number" id="xuCashoutInput" min="500000" max="200000000" step="100000" value="500000" oninput="calcXuToCash()" placeholder="Tối thiểu 500,000 Xu...">
+
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                    <button type="button" onclick="setXuCashoutPreset(500000)" style="flex:1; background:#21262d; border:1px solid #00f0ff; color:#00f0ff; padding:5px; border-radius:5px; font-size:10px; font-weight:bold; cursor:pointer;">500K Xu</button>
+                    <button type="button" onclick="setXuCashoutPreset(1000000)" style="flex:1; background:#21262d; border:1px solid #00f0ff; color:#00f0ff; padding:5px; border-radius:5px; font-size:10px; font-weight:bold; cursor:pointer;">1M Xu</button>
+                    <button type="button" onclick="setXuCashoutPreset(10000000)" style="flex:1; background:#21262d; border:1px solid #00f0ff; color:#00f0ff; padding:5px; border-radius:5px; font-size:10px; font-weight:bold; cursor:pointer;">10M Xu</button>
+                    <button type="button" onclick="setXuCashoutPreset(200000000)" style="flex:1; background:#21262d; border:1px solid #ffe600; color:#ffe600; padding:5px; border-radius:5px; font-size:10px; font-weight:bold; cursor:pointer;">200M Xu</button>
+                </div>
+
+                <label>2. Nhập STK NKPay nhận tiền (6 chữ số):</label>
+                <input type="text" id="xuCashoutStk" maxlength="6" inputmode="numeric" placeholder="Nhập 6 số STK NKPay..." oninput="checkXuCashoutStkLive(this.value)">
+                <div id="xuCashoutStkPreview" style="font-size:11px; color:#00ff66; margin-top:-4px; margin-bottom:8px; font-weight:bold; display:none;">Chủ TK nhận: ------</div>
+
+                <div style="background:#0b0e14; padding:8px; border-radius:6px; border:1px solid #2d3748; font-size:11px; margin-top:4px;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                        <span style="color:#a0aec0;">Xu khả dụng của bạn:</span>
+                        <span id="xuCashoutAvail" style="color:#fcee0a; font-weight:bold;">0 Xu</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:#a0aec0;">Tiền VNĐ nhận về NKPay:</span>
+                        <span id="xuCashoutVndPreview" style="color:#00ff66; font-weight:bold; font-size:13px;">23,000 đ</span>
+                    </div>
+                </div>
+
+                <button class="btn-action" id="btnXuToCash" style="background:linear-gradient(135deg, #00ff66, #009933); color:#000;" onclick="processXuToCash()">🚀 ĐỔI XU & BẮN TIỀN NKPAY NGAY</button>
+                <p id="xuCashoutMsg" style="font-size:11px; font-weight:bold; text-align:center; margin-top:10px; min-height:16px;"></p>
+            </div>
+        </div>
+
+        <!-- VIEW: GẠCH THẺ QUA TIỀN MẶT VỀ STK NKPAY -->
+        <div class="view-content" id="view-cashout">
+            <h3 style="font-family:'Orbitron'; color:#ffe600; margin-top:5px;">GẠCH THẺ QUA TIỀN</h3>
+            <p style="font-size:11px; color:#a0aec0; margin-top:3px; text-align:center;">Quy đổi thẻ NKCard trực tiếp thành tiền về ví <b>NKPay</b></p>
+
+            <div class="card" style="margin-top:10px; border-color:#ffe600;">
+                <div style="background:rgba(255,230,0,0.12); border:1px dashed #ffe600; padding:8px; border-radius:6px; font-size:11px; color:#ffe600; margin-bottom:10px; text-align:center; font-weight:bold;">
+                    ⚠️ LƯU Ý: Chúng tôi sẽ lấy phí 3% khi gạch thẻ!
+                </div>
+
+                <label>1. Nhập mã thẻ NKCard (12 chữ số):</label>
+                <input type="text" id="cashoutCardCode" maxlength="12" inputmode="numeric" placeholder="Nhập đúng 12 số thẻ NKCard..." style="letter-spacing:1.5px; font-weight:bold; color:#00f0ff;">
+
+                <label>2. Chọn mệnh giá giá chuẩn (Sai mệnh giá sẽ lỗi):</label>
+                <select id="cashoutDenom" onchange="calcCashoutNet()">
+                    <option value="10000">10,000 đ (Thực nhận: 9,700 đ)</option>
+                    <option value="20000">20,000 đ (Thực nhận: 19,400 đ)</option>
+                    <option value="30000">30,000 đ (Thực nhận: 29,100 đ)</option>
+                    <option value="50000">50,000 đ (Thực nhận: 48,500 đ)</option>
+                    <option value="100000">100,000 đ (Thực nhận: 97,000 đ)</option>
+                    <option value="200000">200,000 đ (Thực nhận: 194,000 đ)</option>
+                </select>
+
+                <label>3. Chọn ngân hàng nội địa:</label>
+                <select id="cashoutBank">
+                    <option value="NKPAY">💳 Ví Điện Tử Nội Địa NKPay (Duy nhất)</option>
+                </select>
+
+                <label>4. Nhập STK NKPay nhận tiền (6 chữ số):</label>
+                <input type="text" id="cashoutStk" maxlength="6" inputmode="numeric" placeholder="Nhập 6 số STK NKPay..." oninput="checkCashoutStkLive(this.value)">
+                <div id="cashoutStkPreview" style="font-size:11px; color:#00ff66; margin-top:-4px; margin-bottom:8px; font-weight:bold; display:none;">Chủ TK nhận: ------</div>
+
+                <div style="background:#0b0e14; padding:8px; border-radius:6px; border:1px solid #2d3748; font-size:11px; margin-top:4px;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                        <span style="color:#a0aec0;">Phí chiết khấu (3%):</span>
+                        <span id="cashoutFeeText" style="color:#ff5555; font-weight:bold;">-300 đ</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:#a0aec0;">Tiền thực nhận về NKPay:</span>
+                        <span id="cashoutNetText" style="color:#00ff66; font-weight:bold; font-size:13px;">9,700 đ</span>
+                    </div>
+                </div>
+
+                <button class="btn-action" id="btnCashoutCard" style="background:linear-gradient(135deg, #ffe600, #ff9900); color:#000;" onclick="processCardToCash()">💸 GẠCH THẺ & NHẬN TIỀN NGAY</button>
+                <p id="cashoutResultMsg" style="font-size:11px; font-weight:bold; text-align:center; margin-top:10px; min-height:16px;"></p>
+            </div>
+        </div>
+
+        <!-- VIEW: NẠP XU TỰ ĐỘNG QUA NKCARD -->
+        <div class="view-content" id="view-deposit">
+            <h3 style="font-family:'Orbitron'; color:#00ff66; margin-top:5px;">NẠP XU QUA NKCARD</h3>
+            <p style="font-size:11px; color:#a0aec0; margin-top:3px; text-align:center;">Cổng gạch thẻ tự động liên kết ví <b>NKPay Cloud</b></p>
+            
+            <div class="card" style="margin-top:12px; border-color:#00ff66;">
+                <div style="background:rgba(0,255,102,0.1); border:1px dashed #00ff66; padding:8px; border-radius:6px; font-size:11px; color:#00ff66; margin-bottom:10px; text-align:center;">
+                    ⚡ Tỷ giá quy đổi: <b>1 VNĐ = 20 Xu</b> (Thẻ 10K = 200.000 Xu)
+                </div>
+
+                <label>Nhập mã thẻ NKCard (12 chữ số):</label>
+                <input type="text" id="nkcardCodeInput" maxlength="12" inputmode="numeric" placeholder="Ví dụ: 839201948271" style="text-align:center; font-size:15px; letter-spacing:2px; font-weight:bold; color:#00f0ff; border-color:#00f0ff;">
+
+                <button class="btn-action" id="btnDepositNKCard" style="background:linear-gradient(135deg, #00ff66, #009933); color:#000;" onclick="depositViaNKCard()">⚡ GẠCH THẺ & CỘNG XU NGAY</button>
+                <p id="depositResultMsg" style="font-size:11px; font-weight:bold; text-align:center; margin-top:10px; min-height:16px;"></p>
+            </div>
+        </div>
+
+        <!-- VIEW 2: NÂNG CẤP LƯỢT TAP & AUTO NÂNG CẤP (15.000 XU) -->
+        <div class="view-content" id="view-upgrade">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">NÂNG CẤP LƯỢT TAP</h3>
+            <div class="card" style="margin-top:10px; text-align:center;">
+                <p style="font-size:12px; color:#a0aec0;">Cấp hiện tại: <span id="upgradeLevel" style="color:#00ff66;">Cấp 1</span></p>
+                <p style="font-size:14px; font-weight:bold; color:#fcee0a; margin:10px 0;" id="currentTapRate">Mức thưởng: 2 Xu / Tap</p>
+                <p style="font-size:11px; color:#aaa;" id="upgradeCostText">Phí nâng cấp: 3 Xu (+30% xu thưởng)</p>
+                <button class="btn-action" onclick="upgradeTapLevel()">NÂNG CẤP NGAY</button>
+            </div>
+
+            <div class="card" style="border-color:#00f0ff; text-align:center;">
+                <p style="font-family:'Orbitron'; font-size:12px; color:#00f0ff; font-weight:bold; margin-bottom:6px;">🤖 AUTO NÂNG CẤP TAP</p>
+                <p style="font-size:11px; color:#a0aec0; margin-bottom:8px;">Tự động nâng cấp mỗi khi đủ Xu. Giá mở khóa: <b style="color:#fcee0a;">15.000 Xu</b></p>
+                <button class="btn-auto" id="btnUnlockOrToggleAuto" onclick="handleAutoUpgradeAction()">🔓 MỞ KHÓA AUTO NÂNG CẤP (15.000 XU)</button>
+                <p id="autoUpgradeStatusText" style="font-size:10px; color:#6b7280; margin-top:8px;">Trạng thái: Chưa mở khóa</p>
+            </div>
+        </div>
+
+        <!-- VIEW 3: NHẬP GIFTCODE -->
+        <div class="view-content" id="view-giftcode">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">NHẬP GIFTCODE</h3>
+            <div class="card" style="margin-top:10px; text-align:center;">
+                <p style="font-size:11px; color:#a0aec0; margin-bottom:10px;">Nhập mã code nhận thưởng xu miễn phí từ Admin:</p>
+                <input type="text" id="giftcodeInput" placeholder="Nhập mã code..." style="text-align:center; text-transform:uppercase; font-weight:bold;">
+                <button class="btn-action" onclick="submitGiftcode()">NHẬP CODE</button>
+                <p id="giftcodeResult" style="font-size:12px; font-weight:bold; margin-top:12px; min-height:18px;"></p>
+            </div>
+        </div>
+
+        <!-- VIEW 4: VƯỢT LINK 4M -->
+        <div class="view-content" id="view-shortlink">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">VƯỢT LINK 4M (+100 XU)</h3>
+            <div class="warning-box">
+                KHÔNG TẢI APP, KHÔNG TIN WEB CÁ CƯỢC, CỜ BẠC MẤT HẾT TÀI SẢN, LỪA ĐẢO!!!!!
+            </div>
+            <div class="card" style="text-align:center;">
+                <p style="font-size:11px; color:#a0aec0; margin-bottom:10px;">Số lần vượt link hôm nay: <span id="shortlinkCount" style="color:#00ff66;">0</span> / 3</p>
+                <button class="btn-action" id="vuotLinkBtn" onclick="startShortlinkProcess()">[ VUOTLINK4M ]</button>
+            </div>
+        </div>
+
+        <!-- VIEW 5: ĐỔI THƯỞNG NKCARD (TỰ DUYỆT SAU 60S) -->
+        <div class="view-content" id="view-redeem">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">ĐỔI THẺ NKCARD</h3>
+            <p style="font-size:11px; color:#fcee0a; margin-top:3px;">Xu Khả Dụng: <span id="redeemCoins">0</span> Xu (Tỷ giá: 20 Xu = 1đ)</p>
+            
+            <div class="card" style="margin-top:10px;">
+                <div style="background:rgba(0,240,255,0.1); border:1px dashed #00f0ff; padding:7px; border-radius:6px; font-size:11px; color:#00f0ff; margin-bottom:8px; text-align:center; font-weight:bold;">
+                    ⚡ Đổi xong đợi 60 giây tự duyệt & nhảy Mã + Seri cực bá!
+                </div>
+
+                <label>Chọn loại thẻ:</label>
+                <select id="telcoSelect">
+                    <option value="NKCARD ĐỘC QUYỀN (NKPAY)">NKCARD ĐỘC QUYỀN (NKPAY)</option>
+                </select>
+
+                <label>Chọn mệnh giá:</label>
+                <select id="amountSelect" onchange="calcRequiredXu()">
+                    <option value="10000">10K (Cần 200.000 Xu)</option>
+                    <option value="20000">20K (Cần 400.000 Xu)</option>
+                    <option value="50000">50K (Cần 1.000.000 Xu)</option>
+                    <option value="100000">100K (Cần 2.000.000 Xu)</option>
+                    <option value="200000">200K (Cần 4.000.000 Xu)</option>
+                </select>
+
+                <p style="font-size:11px; color:#ff5555; margin-top:6px;" id="requiredXuText">Cần trả: 200.000 Xu</p>
+                <button class="btn-action" onclick="submitRedeem()">XÁC NHẬN ĐỔI NKCARD</button>
+            </div>
+        </div>
+
+        <!-- VIEW 6: LỊCH SỬ ĐỔI THẺ CÁ NHÂN -->
+        <div class="view-content" id="view-history">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">LỊCH SỬ ĐỔI THẺ CỦA TÔI</h3>
+            <p style="font-size:10px; color:#a0aec0; margin-bottom:10px;">Tự động cập nhật Mã & Seri sau 60 giây kể từ lúc đặt lệnh.</p>
+            <div id="historyList" style="width:100%; max-width:450px; display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- VIEW 7: THÔNG TIN CÁ NHÂN & ĐỔI MẬT KHẨU -->
+        <div class="view-content" id="view-profile">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">THÔNG TIN CÁ NHÂN</h3>
+            <div class="card" style="margin-top:10px;">
+                <p style="font-size:12px; color:#a0aec0; margin-bottom:8px;">Tên tài khoản: <b style="color:#00f0ff;" id="profileName">---</b></p>
+                <p style="font-size:12px; color:#a0aec0; margin-bottom:8px;">ID Người dùng: <b style="color:#fcee0a;" id="profileId">---</b></p>
+            </div>
+
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:15px;">ĐỔI MẬT KHẨU</h3>
+            <div class="card" style="margin-top:10px;">
+                <label>Nhập mật khẩu cũ:</label>
+                <input type="password" id="oldPassword" placeholder="Mật khẩu cũ">
+
+                <label>Nhập mật khẩu mới:</label>
+                <input type="password" id="newPassword" placeholder="Mật khẩu mới">
+
+                <label>Xác nhận lại mật khẩu mới:</label>
+                <input type="password" id="confirmPassword" placeholder="Xác nhận mật khẩu mới">
+
+                <button class="btn-action" onclick="changePassword()">CẬP NHẬT MẬT KHẨU</button>
+            </div>
+        </div>
+
+        <!-- AUTH ERROR MODAL -->
+        <div id="authErrorModal" onclick="hideAuthError()">
+            <div class="error-box" onclick="event.stopPropagation()">
+                <h3 style="font-family:'Orbitron'; color:#ff0055; margin-bottom:10px; font-size:15px;">⚠️ THÔNG BÁO TÀI KHOẢN</h3>
+                <p style="font-size:12px; color:#fff; line-height:1.5; margin-bottom:15px;" id="authErrorText">Nội dung thông báo ở đây...</p>
+                <button class="btn-action" style="margin-top:0; background:#ff0055;" onclick="hideAuthError()">ĐÓNG</button>
+            </div>
+        </div>
+
+        <!-- NOTIFICATION MODAL -->
+        <div id="notiModal" onclick="hideNotiModal()">
+            <div class="noti-box" onclick="event.stopPropagation()">
+                <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-bottom:10px; font-size:15px;">📢 THÔNG BÁO HỆ THỐNG</h3>
+                <p style="font-size:12px; color:#fff; line-height:1.5; margin-bottom:15px;" id="notiContent">Đang tải thông báo từ server...</p>
+                <button class="btn-action" style="margin-top:0;" onclick="hideNotiModal()">ĐÓNG</button>
+            </div>
+        </div>
+
+        <!-- TOAST -->
+        <div class="toast" id="toastMsg">Thông báo</div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            databaseURL: "https://themlonquay-default-rtdb.asia-southeast1.firebasedatabase.app"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const NKPAY_DB_URL = "https://truongbakhi-18741-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+        const AUTO_UPGRADE_UNLOCK_COST = 15000;
+        const MIN_XU_CASHOUT = 500000;
+        const MAX_XU_CASHOUT = 200000000;
+        const XU_TO_VND_RATE = 23000 / 500000; // 500,000 Xu = 23,000 VNĐ
+
+        let currentUser = localStorage.getItem('tkill_user') || null;
+        let currentUserId = localStorage.getItem('tkill_uid') || null;
+        let userData = {
+            coins: 0,
+            tapReward: 2,
+            upgradeLevel: 1,
+            upgradeCost: 3,
+            shortlinkToday: 0,
+            lastDate: "",
+            autoUpgradeUnlocked: false,
+            autoUpgradeEnabled: false
+        };
+
+        let todayStr = new Date().toDateString();
+
+        if (currentUser) {
+            document.getElementById('authScreen').style.display = 'none';
+            initRealtimeSync();
+        }
+
+        function setThemeMode(mode) {
+            if(mode === 'pc') {
+                document.body.className = 'mode-pc';
+                localStorage.setItem('tkill_theme', 'pc');
+            } else {
+                document.body.className = 'mode-mobile';
+                localStorage.setItem('tkill_theme', 'mobile');
+            }
+        }
+        let savedTheme = localStorage.getItem('tkill_theme') || 'pc';
+        setThemeMode(savedTheme);
+
+        function showToast(text) {
+            const toast = document.getElementById('toastMsg');
+            toast.innerText = text; toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 2500);
+        }
+
+        function showAuthError(msg) {
+            document.getElementById('authErrorText').innerText = msg;
+            document.getElementById('authErrorModal').style.display = 'flex';
+        }
+
+        function hideAuthError() {
+            document.getElementById('authErrorModal').style.display = 'none';
+        }
+
+        function toggleSideMenu() { document.getElementById('side-menu').classList.toggle('open'); }
+
+        function switchView(viewName) {
+            toggleSideMenu();
+            document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            if (viewName === 'redeem') calcRequiredXu();
+            if (viewName === 'cashout') calcCashoutNet();
+            if (viewName === 'xuToCash') calcXuToCash();
+            if (viewName === 'history') fetchHistoryFromFirebase();
+            if (viewName === 'profile') loadProfileData();
+            if (viewName === 'home') updateUI();
+        }
+
+        function showNotiModal() {
+            db.ref('system_announcement').once('value').then(snapshot => {
+                let data = snapshot.val();
+                if(data) {
+                    document.getElementById('notiContent').innerText = data.message;
+                } else {
+                    document.getElementById('notiContent').innerText = "Chào mừng bạn đến với TKILL.COM! Đổi thẻ tự duyệt 60s & đổi xu qua tiền siêu tốc.";
+                }
+                document.getElementById('notiModal').style.display = 'flex';
+            });
+        }
+        function hideNotiModal() { document.getElementById('notiModal').style.display = 'none'; }
+
+        async function handleAuth(type) {
+            let u = document.getElementById('authUsername').value.trim().toLowerCase();
+            let p = document.getElementById('authPassword').value.trim();
+
+            if (!u || !p) {
+                showAuthError("⚠️ Vui lòng nhập đầy đủ tên tài khoản và mật khẩu!");
+                return;
+            }
+            if (u.includes(" ") || p.includes(" ")) {
+                showAuthError("⚠️ Tên tài khoản và mật khẩu không được chứa dấu cách!");
+                return;
+            }
+
+            let safeUsername = u.replace(/[.#$\/\[\]]/g, "_");
+            let userRef = db.ref('users/' + safeUsername);
+            let snapshot = await userRef.once('value');
+
+            if (type === 'register') {
+                if (snapshot.exists()) {
+                    showAuthError("❌ Tên tài khoản này đã tồn tại trên hệ thống!");
+                    return;
+                }
+
+                let newUid = 'nk_' + Math.floor(100000 + Math.random() * 900000);
+                let initialData = {
+                    coins: 0,
+                    tapReward: 2,
+                    upgradeLevel: 1,
+                    upgradeCost: 3,
+                    shortlinkToday: 0,
+                    lastDate: todayStr,
+                    autoUpgradeUnlocked: false,
+                    autoUpgradeEnabled: false
+                };
+
+                await userRef.set({
+                    password: p,
+                    uid: newUid,
+                    createdAt: new Date().toLocaleString('vi-VN'),
+                    data: initialData
+                });
+
+                currentUser = u;
+                currentUserId = newUid;
+                localStorage.setItem('tkill_user', u);
+                localStorage.setItem('tkill_uid', newUid);
+
+                document.getElementById('authScreen').style.display = 'none';
+                showToast(`🎉 Đăng ký thành công tài khoản ${u}!`);
+                initRealtimeSync();
+                return;
+            }
+
+            if (type === 'login') {
+                let data = snapshot.val();
+                if (!data || data.password !== p) {
+                    showAuthError("❌ Sai tên tài khoản hoặc mật khẩu!");
+                    return;
+                }
+
+                currentUser = u;
+                currentUserId = data.uid || "nk_000000";
+                localStorage.setItem('tkill_user', u);
+                localStorage.setItem('tkill_uid', currentUserId);
+
+                document.getElementById('authScreen').style.display = 'none';
+                showToast(`✅ Đăng nhập thành công: ${u}`);
+                initRealtimeSync();
+            }
+        }
+
+        function initRealtimeSync() {
+            if (!currentUser) return;
+            let safeUsername = currentUser.replace(/[.#$\/\[\]]/g, "_");
+            
+            db.ref('users/' + safeUsername + '/data').on('value', (snapshot) => {
+                let serverData = snapshot.val();
+                if (serverData) {
+                    userData = {
+                        coins: serverData.coins || 0,
+                        tapReward: serverData.tapReward || 2,
+                        upgradeLevel: serverData.upgradeLevel || 1,
+                        upgradeCost: serverData.upgradeCost || 3,
+                        shortlinkToday: serverData.shortlinkToday || 0,
+                        lastDate: serverData.lastDate || "",
+                        autoUpgradeUnlocked: Boolean(serverData.autoUpgradeUnlocked),
+                        autoUpgradeEnabled: Boolean(serverData.autoUpgradeEnabled)
+                    };
+                } else {
+                    userData = { coins: 0, tapReward: 2, upgradeLevel: 1, upgradeCost: 3, shortlinkToday: 0, lastDate: todayStr, autoUpgradeUnlocked: false, autoUpgradeEnabled: false };
+                    syncToFirebase();
+                }
+
+                if (userData.lastDate !== todayStr) {
+                    userData.shortlinkToday = 0;
+                    userData.lastDate = todayStr;
+                    syncToFirebase();
+                }
+                updateUI();
+            });
+        }
+
+        function saveUserDataToFirebase() {
+            if (!currentUser) return;
+            let safeUsername = currentUser.replace(/[.#$\/\[\]]/g, "_");
+            db.ref('users/' + safeUsername + '/data').set(userData);
+        }
+
+        function syncToFirebase() {
+            saveUserDataToFirebase();
+        }
+
+        function updateUI() {
+            document.getElementById('headerCoins').innerText = `🪙 ${userData.coins.toLocaleString()} Xu`;
+            document.getElementById('homeCoins').innerText = userData.coins.toLocaleString();
+            document.getElementById('redeemCoins').innerText = userData.coins.toLocaleString();
+            document.getElementById('tapRewardLabel').innerText = `1TAP / ${userData.tapReward}XU`;
+            document.getElementById('upgradeLevel').innerText = `Cấp ${userData.upgradeLevel}`;
+            document.getElementById('currentTapRate').innerText = `Mức thưởng: ${userData.tapReward} Xu / Tap`;
+            document.getElementById('upgradeCostText').innerText = `Phí nâng cấp: ${userData.upgradeCost} Xu (+30% xu thưởng)`;
+            document.getElementById('shortlinkCount').innerText = userData.shortlinkToday;
+            document.getElementById('homeUsernameDisplay').innerText = currentUser || "---";
+
+            const availEl = document.getElementById('xuCashoutAvail');
+            if (availEl) availEl.innerText = `${userData.coins.toLocaleString()} Xu`;
+
+            const autoBtn = document.getElementById('btnUnlockOrToggleAuto');
+            const autoStatus = document.getElementById('autoUpgradeStatusText');
+            if (autoBtn && autoStatus) {
+                if (!userData.autoUpgradeUnlocked) {
+                    autoBtn.className = 'btn-auto';
+                    autoBtn.innerText = `🔓 MỞ KHÓA AUTO NÂNG CẤP (${AUTO_UPGRADE_UNLOCK_COST.toLocaleString()} XU)`;
+                    autoStatus.style.color = '#aaa';
+                    autoStatus.innerText = 'Trạng thái: Chưa mở khóa';
+                } else if (userData.autoUpgradeEnabled) {
+                    autoBtn.className = 'btn-auto active';
+                    autoBtn.innerText = '⏸️ TẮT AUTO NÂNG CẤP (ĐANG BẬT)';
+                    autoStatus.style.color = '#00ff66';
+                    autoStatus.innerText = 'Trạng thái: Đã mở khóa & đang tự động nâng cấp';
+                } else {
+                    autoBtn.className = 'btn-auto';
+                    autoBtn.innerText = '▶️ BẬT AUTO NÂNG CẤP (ĐANG TẮT)';
+                    autoStatus.style.color = '#fcee0a';
+                    autoStatus.innerText = 'Trạng thái: Đã mở khóa (đang tạm tắt)';
+                }
+            }
+            calcRequiredXu();
+        }
+
+        // --- ĐỔI XU QUA TIỀN MẶT VỀ VÍ NKPAY (500,000 XU = 23,000 VNĐ -> 200,000,000 XU) ---
+        function setXuCashoutPreset(val) {
+            document.getElementById('xuCashoutInput').value = val;
+            calcXuToCash();
+        }
+
+        function calcXuToCash() {
+            const xu = parseInt(document.getElementById('xuCashoutInput').value) || 0;
+            const vnd = Math.round(xu * XU_TO_VND_RATE);
+            document.getElementById('xuCashoutVndPreview').innerText = `${vnd.toLocaleString()} đ`;
+            document.getElementById('xuCashoutAvail').innerText = `${userData.coins.toLocaleString()} Xu`;
+        }
+
+        async function checkXuCashoutStkLive(stk) {
+            const previewEl = document.getElementById('xuCashoutStkPreview');
+            if (stk.length !== 6) {
+                previewEl.style.display = 'none';
+                return;
+            }
+            try {
+                const res = await fetch(`${NKPAY_DB_URL}/nkpay_stk_map/${stk}.json`);
+                const targetUser = await res.json();
+                previewEl.style.display = 'block';
+                if (targetUser) {
+                    previewEl.style.color = '#00ff66';
+                    previewEl.innerText = `✅ Chủ TK nhận NKPay: ${targetUser.toUpperCase()}`;
+                } else {
+                    previewEl.style.color = '#ff5555';
+                    previewEl.innerText = `❌ Không tìm thấy STK NKPay này!`;
+                }
+            } catch (e) {
+                previewEl.style.display = 'none';
+            }
+        }
+
+        async function processXuToCash() {
+            const xuAmount = parseInt(document.getElementById('xuCashoutInput').value);
+            const targetStk = document.getElementById('xuCashoutStk').value.trim();
+            const msgEl = document.getElementById('xuCashoutMsg');
+            const btn = document.getElementById('btnXuToCash');
+
+            if (!xuAmount || isNaN(xuAmount) || xuAmount < MIN_XU_CASHOUT || xuAmount > MAX_XU_CASHOUT) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = `❌ Số Xu đổi phải từ ${MIN_XU_CASHOUT.toLocaleString()} đến ${MAX_XU_CASHOUT.toLocaleString()} Xu!`;
+                return;
+            }
+            if (userData.coins < xuAmount) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = `❌ Bạn không đủ Xu! Hiện có ${userData.coins.toLocaleString()} Xu.`;
+                return;
+            }
+            if (!/^\d{6}$/.test(targetStk)) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ STK NKPay phải gồm đúng 6 chữ số!';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = '⏳ ĐANG XỬ LÝ ĐỔI XU...';
+            msgEl.style.color = '#00f0ff';
+            msgEl.innerText = 'Đang kiểm tra STK & bắn tiền về NKPay...';
+
+            try {
+                const stkMapRes = await fetch(`${NKPAY_DB_URL}/nkpay_stk_map/${targetStk}.json`);
+                const targetUsername = await stkMapRes.json();
+
+                if (!targetUsername) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = `❌ STK NKPay (${targetStk}) không tồn tại trên hệ thống!`;
+                    btn.disabled = false;
+                    btn.innerText = '🚀 ĐỔI XU & BẮN TIỀN NKPAY NGAY';
+                    return;
+                }
+
+                const vndAmount = Math.round(xuAmount * XU_TO_VND_RATE);
+                const now = new Date();
+                const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} - ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+
+                userData.coins -= xuAmount;
+                saveUserDataToFirebase();
+
+                const accRes = await fetch(`${NKPAY_DB_URL}/nkpay_accounts/${targetUsername}.json`);
+                const accData = await accRes.json();
+
+                const newBalance = (accData.balance || 0) + vndAmount;
+                const history = accData.history ? (Array.isArray(accData.history) ? accData.history : Object.values(accData.history)) : [];
+                history.push({
+                    type: 'IN',
+                    amount: vndAmount,
+                    note: `Đổi ${xuAmount.toLocaleString()} Xu từ TKILL.COM`,
+                    time: timeStr
+                });
+
+                await fetch(`${NKPAY_DB_URL}/nkpay_accounts/${targetUsername}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        balance: newBalance,
+                        history: history
+                    })
+                });
+
+                db.ref('xu_cashout_history/' + Date.now()).set({
+                    user: currentUser,
+                    xuSpent: xuAmount,
+                    vndReceived: vndAmount,
+                    targetStk: targetStk,
+                    targetNkpayUser: targetUsername,
+                    time: timeStr
+                });
+
+                updateUI();
+                msgEl.style.color = '#00ff66';
+                msgEl.innerText = `🎉 Đổi thành công ${xuAmount.toLocaleString()} Xu! Đã bắn +${vndAmount.toLocaleString()}đ vào STK ${targetStk} (${targetUsername.toUpperCase()})!`;
+                showToast(`💰 +${vndAmount.toLocaleString()}đ về NKPay!`);
+
+            } catch (err) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ Lỗi kết nối máy chủ Firebase! Vui lòng thử lại.';
+            }
+
+            btn.disabled = false;
+            btn.innerText = '🚀 ĐỔI XU & BẮN TIỀN NKPAY NGAY';
+        }
+
+        // --- AUTO NÂNG CẤP TAP (MỞ KHÓA 15.000 XU) ---
+        function handleAutoUpgradeAction() {
+            if (!currentUser) { showToast("⚠️ Vui lòng đăng nhập!"); return; }
+
+            if (!userData.autoUpgradeUnlocked) {
+                if (userData.coins < AUTO_UPGRADE_UNLOCK_COST) {
+                    showToast(`⚠️ Cần ${AUTO_UPGRADE_UNLOCK_COST.toLocaleString()} Xu để mở khóa Auto Nâng Cấp!`);
+                    return;
+                }
+                userData.coins -= AUTO_UPGRADE_UNLOCK_COST;
+                userData.autoUpgradeUnlocked = true;
+                userData.autoUpgradeEnabled = true;
+                saveUserDataToFirebase();
+                updateUI();
+                showToast("🔓 Đã mở khóa & bật Auto Nâng Cấp thành công!");
+                return;
+            }
+
+            userData.autoUpgradeEnabled = !userData.autoUpgradeEnabled;
+            saveUserDataToFirebase();
+            updateUI();
+            showToast(userData.autoUpgradeEnabled ? "▶️ Đã bật Auto Nâng Cấp!" : "⏸️ Đã tắt Auto Nâng Cấp!");
+        }
+
+        setInterval(() => {
+            if (!currentUser || !userData.autoUpgradeUnlocked || !userData.autoUpgradeEnabled) return;
+            if (userData.coins >= userData.upgradeCost) {
+                userData.coins -= userData.upgradeCost;
+                userData.upgradeLevel += 1;
+                userData.tapReward = Math.round(userData.tapReward * 1.3);
+                userData.upgradeCost = Math.round(userData.upgradeCost * 1.5);
+                saveUserDataToFirebase();
+                updateUI();
+            }
+        }, 1000);
+
+        // --- GẠCH THẺ NKCARD QUA TIỀN MẶT VỀ STK NKPAY (CHIẾT KHẤU 3%) ---
+        function calcCashoutNet() {
+            const denom = parseInt(document.getElementById('cashoutDenom').value);
+            const fee = Math.round(denom * 0.03);
+            const net = denom - fee;
+            document.getElementById('cashoutFeeText').innerText = `-${fee.toLocaleString()} đ`;
+            document.getElementById('cashoutNetText').innerText = `${net.toLocaleString()} đ`;
+        }
+
+        async function checkCashoutStkLive(stk) {
+            const previewEl = document.getElementById('cashoutStkPreview');
+            if (stk.length !== 6) {
+                previewEl.style.display = 'none';
+                return;
+            }
+            try {
+                const res = await fetch(`${NKPAY_DB_URL}/nkpay_stk_map/${stk}.json`);
+                const targetUser = await res.json();
+                previewEl.style.display = 'block';
+                if (targetUser) {
+                    previewEl.style.color = '#00ff66';
+                    previewEl.innerText = `✅ Chủ TK nhận NKPay: ${targetUser.toUpperCase()}`;
+                } else {
+                    previewEl.style.color = '#ff5555';
+                    previewEl.innerText = `❌ Không tìm thấy STK NKPay này!`;
+                }
+            } catch (e) {
+                previewEl.style.display = 'none';
+            }
+        }
+
+        async function processCardToCash() {
+            const cardCode = document.getElementById('cashoutCardCode').value.trim();
+            const selectedDenom = parseInt(document.getElementById('cashoutDenom').value);
+            const bank = document.getElementById('cashoutBank').value;
+            const targetStk = document.getElementById('cashoutStk').value.trim();
+            const msgEl = document.getElementById('cashoutResultMsg');
+            const btn = document.getElementById('btnCashoutCard');
+
+            if (!/^\d{12}$/.test(cardCode)) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ Mã thẻ NKCard phải gồm đúng 12 chữ số!';
+                return;
+            }
+            if (bank !== 'NKPAY') {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ Hệ thống chỉ hỗ trợ ngân hàng nội địa NKPay!';
+                return;
+            }
+            if (!/^\d{6}$/.test(targetStk)) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ STK NKPay phải gồm đúng 6 chữ số!';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = '⏳ ĐANG CHECK THẺ & STK...';
+            msgEl.style.color = '#00f0ff';
+            msgEl.innerText = 'Đang đối soát dữ liệu trên Firebase NKPay...';
+
+            try {
+                const stkMapRes = await fetch(`${NKPAY_DB_URL}/nkpay_stk_map/${targetStk}.json`);
+                const targetUsername = await stkMapRes.json();
+
+                if (!targetUsername) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = `❌ STK NKPay (${targetStk}) không tồn tại trên hệ thống!`;
+                    btn.disabled = false;
+                    btn.innerText = '💸 GẠCH THẺ & NHẬN TIỀN NGAY';
+                    return;
+                }
+
+                const cardRes = await fetch(`${NKPAY_DB_URL}/nkpay_cards/${cardCode}.json`);
+                const cardData = await cardRes.json();
+
+                if (!cardData || !cardData.amount) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = '❌ Mã thẻ không tồn tại trên hệ thống NKPay!';
+                    btn.disabled = false;
+                    btn.innerText = '💸 GẠCH THẺ & NHẬN TIỀN NGAY';
+                    return;
+                }
+
+                if (cardData.used === true) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = `❌ Thẻ này đã được sử dụng trước đó!`;
+                    btn.disabled = false;
+                    btn.innerText = '💸 GẠCH THẺ & NHẬN TIỀN NGAY';
+                    return;
+                }
+
+                const actualCardAmount = parseInt(cardData.amount);
+                if (actualCardAmount !== selectedDenom) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = `❌ Sai mệnh giá! Thẻ này mệnh giá chuẩn là ${actualCardAmount.toLocaleString()}đ, không phải ${selectedDenom.toLocaleString()}đ!`;
+                    btn.disabled = false;
+                    btn.innerText = '💸 GẠCH THẺ & NHẬN TIỀN NGAY';
+                    return;
+                }
+
+                const feeAmount = Math.round(actualCardAmount * 0.03);
+                const netMoney = actualCardAmount - feeAmount;
+                const now = new Date();
+                const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} - ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+
+                await fetch(`${NKPAY_DB_URL}/nkpay_cards/${cardCode}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        used: true,
+                        usedBy: `CASHOUT_TO_STK:${targetStk}`,
+                        usedTime: timeStr
+                    })
+                });
+
+                const accRes = await fetch(`${NKPAY_DB_URL}/nkpay_accounts/${targetUsername}.json`);
+                const accData = await accRes.json();
+
+                const newBalance = (accData.balance || 0) + netMoney;
+                const history = accData.history ? (Array.isArray(accData.history) ? accData.history : Object.values(accData.history)) : [];
+                history.push({
+                    type: 'IN',
+                    amount: netMoney,
+                    note: `Gạch thẻ NKCard ${actualCardAmount.toLocaleString()}đ tại TKILL (Phí 3%: -${feeAmount.toLocaleString()}đ)`,
+                    time: timeStr
+                });
+
+                await fetch(`${NKPAY_DB_URL}/nkpay_accounts/${targetUsername}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        balance: newBalance,
+                        history: history
+                    })
+                });
+
+                db.ref('cashout_card_history/' + Date.now()).set({
+                    user: currentUser,
+                    cardCode: cardCode,
+                    cardAmount: actualCardAmount,
+                    fee3Percent: feeAmount,
+                    netReceived: netMoney,
+                    targetStk: targetStk,
+                    targetNkpayUser: targetUsername,
+                    time: timeStr
+                });
+
+                document.getElementById('cashoutCardCode').value = '';
+                msgEl.style.color = '#00ff66';
+                msgEl.innerText = `🎉 Gạch thẻ thành công! Đã chuyển +${netMoney.toLocaleString()}đ (đã trừ 3% phí) vào STK ${targetStk} (${targetUsername.toUpperCase()})!`;
+                showToast(`💸 Đã bắn +${netMoney.toLocaleString()}đ vào STK ${targetStk}!`);
+
+            } catch (err) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ Lỗi kết nối máy chủ Firebase! Vui lòng thử lại.';
+            }
+
+            btn.disabled = false;
+            btn.innerText = '💸 GẠCH THẺ & NHẬN TIỀN NGAY';
+        }
+
+        // --- GẠCH THẺ NKCARD QUA XU ---
+        async function depositViaNKCard() {
+            const cardCode = document.getElementById('nkcardCodeInput').value.trim();
+            const msgEl = document.getElementById('depositResultMsg');
+            const btn = document.getElementById('btnDepositNKCard');
+
+            if (!/^\d{12}$/.test(cardCode)) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ Mã thẻ NKCard phải gồm đúng 12 chữ số!';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = '⏳ ĐANG ĐỐI SOÁT VỚI NKPAY...';
+            msgEl.style.color = '#00f0ff';
+            msgEl.innerText = 'Đang kiểm tra trạng thái mã thẻ trên Cloud...';
+
+            try {
+                const res = await fetch(`${NKPAY_DB_URL}/nkpay_cards/${cardCode}.json`);
+                const cardData = await res.json();
+
+                if (!cardData || !cardData.amount) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = '❌ Mã thẻ không tồn tại trên hệ thống NKPay!';
+                    btn.disabled = false;
+                    btn.innerText = '⚡ GẠCH THẺ & CỘNG XU NGAY';
+                    return;
+                }
+
+                if (cardData.used === true) {
+                    msgEl.style.color = '#ff5555';
+                    msgEl.innerText = `❌ Thẻ này đã được sử dụng vào lúc ${cardData.usedTime || 'trước đó'}!`;
+                    btn.disabled = false;
+                    btn.innerText = '⚡ GẠCH THẺ & CỘNG XU NGAY';
+                    return;
+                }
+
+                const nowStr = new Date().toLocaleString('vi-VN');
+                await fetch(`${NKPAY_DB_URL}/nkpay_cards/${cardCode}.json`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        used: true,
+                        usedBy: `TKILL:${currentUser}`,
+                        usedTime: nowStr
+                    })
+                });
+
+                const vndAmount = parseInt(cardData.amount);
+                const xuReceived = vndAmount * 20;
+
+                userData.coins += xuReceived;
+                saveUserDataToFirebase();
+
+                db.ref('deposit_history/' + Date.now()).set({
+                    user: currentUser,
+                    cardCode: cardCode,
+                    vndAmount: vndAmount,
+                    xuAdded: xuReceived,
+                    time: nowStr
+                });
+
+                document.getElementById('nkcardCodeInput').value = '';
+                msgEl.style.color = '#00ff66';
+                msgEl.innerText = `🎉 Nạp thành công thẻ ${vndAmount.toLocaleString()}đ! Cộng +${xuReceived.toLocaleString()} Xu!`;
+                showToast(`🔥 +${xuReceived.toLocaleString()} Xu từ NKCard!`);
+
+            } catch (err) {
+                msgEl.style.color = '#ff5555';
+                msgEl.innerText = '❌ Lỗi kết nối tới máy chủ NKPay! Vui lòng thử lại.';
+            }
+
+            btn.disabled = false;
+            btn.innerText = '⚡ GẠCH THẺ & CỘNG XU NGAY';
+        }
+
+        function loadProfileData() {
+            document.getElementById('profileName').innerText = currentUser || "---";
+            document.getElementById('profileId').innerText = currentUserId || "---";
+        }
+
+        async function changePassword() {
+            let oldP = document.getElementById('oldPassword').value.trim();
+            let newP = document.getElementById('newPassword').value.trim();
+            let confP = document.getElementById('confirmPassword').value.trim();
+
+            if (!oldP || !newP || !confP) { showToast("⚠️ Vui lòng nhập đầy đủ thông tin mật khẩu!"); return; }
+            if (newP !== confP) { showToast("❌ Mật khẩu mới không trùng khớp!"); return; }
+
+            let safeUsername = currentUser.replace(/[.#$\/\[\]]/g, "_");
+            let userRef = db.ref('users/' + safeUsername);
+            let snapshot = await userRef.once('value');
+            let data = snapshot.val();
+
+            if (data.password !== oldP) {
+                showToast("❌ Mật khẩu cũ không chính xác!");
+                return;
+            }
+
+            await userRef.update({ password: newP });
+            showToast("✅ Đổi mật khẩu thành công!");
+            document.getElementById('oldPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+        }
+
+        async function submitGiftcode() {
+            let codeInput = document.getElementById('giftcodeInput').value.trim();
+            let resultEl = document.getElementById('giftcodeResult');
+
+            if (!codeInput) {
+                resultEl.style.color = '#ff5555';
+                resultEl.innerText = 'nhập code sai hoặc hết hạn';
+                return;
+            }
+
+            let safeUsername = currentUser.replace(/[.#$\/\[\]]/g, "_");
+            let codeKey = codeInput.replace(/[.#$\/\[\]]/g, "_");
+
+            let usedCheckRef = db.ref(`users/${safeUsername}/used_codes/${codeKey}`);
+            let usedSnapshot = await usedCheckRef.once('value');
+
+            if (usedSnapshot.val()) {
+                resultEl.style.color = '#ff5555';
+                resultEl.innerText = 'nhập code sai hoặc hết hạn';
+                return;
+            }
+
+            let codeRef = db.ref(`codes/${codeKey}`);
+            let codeSnapshot = await codeRef.once('value');
+            let rewardCoins = codeSnapshot.val();
+
+            if (rewardCoins === null || rewardCoins === undefined || isNaN(rewardCoins)) {
+                resultEl.style.color = '#ff5555';
+                resultEl.innerText = 'nhập code sai hoặc hết hạn';
+                return;
+            }
+
+            userData.coins += parseInt(rewardCoins);
+            saveUserDataToFirebase();
+            await usedCheckRef.set(true);
+
+            resultEl.style.color = '#00ff66';
+            resultEl.innerText = '[NHẬP CODE THÀNH CÔNG]';
+            document.getElementById('giftcodeInput').value = '';
+        }
+
+        function logout() {
+            localStorage.removeItem('tkill_user');
+            localStorage.removeItem('tkill_uid');
+            location.reload();
+        }
+
+        function doTap(e) {
+            if (e && e.type === 'touchstart') {
+                e.preventDefault();
+            }
+            userData.coins += userData.tapReward;
+            saveUserDataToFirebase();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && currentUser && document.getElementById('view-home').classList.contains('active')) {
+                doTap();
+            }
+        });
+
+        function upgradeTapLevel() {
+            if (userData.coins < userData.upgradeCost) { showToast("⚠️ Không đủ Xu nâng cấp!"); return; }
+            userData.coins -= userData.upgradeCost;
+            userData.upgradeLevel += 1;
+            userData.tapReward = Math.round(userData.tapReward * 1.3);
+            userData.upgradeCost = Math.round(userData.upgradeCost * 1.5);
+            saveUserDataToFirebase();
+            showToast("⚡ Nâng cấp thành công!");
+        }
+
+        function startShortlinkProcess() {
+            if (userData.shortlinkToday >= 3) { showToast("⚠️ Đã đạt giới hạn 3 lần/ngày!"); return; }
+            let a = Math.floor(Math.random() * 8) + 1;
+            let b = Math.floor(Math.random() * 8) + 1;
+            let ans = prompt(`🤖 XÁC MINH ROBOT LINK4M:\nTính: ${a} + ${b} = ?`);
+            if (parseInt(ans) !== a + b) { showToast("❌ Sai phép tính!"); return; }
+
+            showToast("⏳ Đang kiểm tra vượt link (3s)...");
+            document.getElementById('vuotLinkBtn').style.pointerEvents = 'none';
+            setTimeout(() => {
+                userData.shortlinkToday += 1;
+                userData.coins += 100;
+                saveUserDataToFirebase();
+                document.getElementById('vuotLinkBtn').style.pointerEvents = 'auto';
+                showToast("🔥 Nhận +100 Xu thành công!");
+            }, 3000);
+        }
+
+        function calcRequiredXu() {
+            let amount = parseInt(document.getElementById('amountSelect').value);
+            let requiredXu = amount * 20;
+            document.getElementById('requiredXuText').innerText = `Cần trả: ${requiredXu.toLocaleString()} Xu (Tỷ giá: 20 Xu = 1đ)`;
+        }
+
+        function generateRandomDigits(len) {
+            let out = "";
+            for (let i = 0; i < len; i++) out += Math.floor(Math.random() * 10);
+            return out;
+        }
+
+        function submitRedeem() {
+            let telco = document.getElementById('telcoSelect').value;
+            let amount = parseInt(document.getElementById('amountSelect').value);
+            let requiredXu = amount * 20;
+
+            if (userData.coins < requiredXu) { showToast("⚠️ Không đủ Xu đổi thẻ NKCARD!"); return; }
+
+            userData.coins -= requiredXu;
+            saveUserDataToFirebase();
+
+            let id = 'redeem_' + Date.now();
+            let autoApproveAt = Date.now() + 60000; // Tự duyệt sau 60 giây
+            let generatedCode = generateRandomDigits(12);
+            let generatedSerial = "NKSR" + generateRandomDigits(8);
+
+            db.ref('redeem_history/' + id).set({
+                user: currentUser,
+                telco: telco,
+                amount: amount,
+                costXu: requiredXu,
+                cardCode: "(Đang chờ tự duyệt 60s...)",
+                serial: "(Đang chờ tự duyệt 60s...)",
+                pendingCardCode: generatedCode,
+                pendingSerial: generatedSerial,
+                autoApproveAt: autoApproveAt,
+                status: "CHỜ DUYỆT (60S)",
+                time: new Date().toLocaleString('vi-VN')
+            }).then(() => {
+                showToast("⏳ Đã tạo lệnh! Đợi 60s tự duyệt nhảy Mã & Seri...");
+                switchView('history');
+            });
+        }
+
+        // Quét tự duyệt các thẻ đã đủ 60 giây mỗi 2 giây
+        setInterval(async () => {
+            if (!currentUser) return;
+            const snap = await db.ref('redeem_history').once('value');
+            const data = snap.val();
+            if (!data) return;
+
+            const nowMs = Date.now();
+            let updatedAny = false;
+
+            for (let key of Object.keys(data)) {
+                let item = data[key];
+                if (item.status !== 'ĐÃ DUYỆT' && item.autoApproveAt && nowMs >= item.autoApproveAt) {
+                    const finalCode = item.pendingCardCode || generateRandomDigits(12);
+                    const finalSerial = item.pendingSerial || ("NKSR" + generateRandomDigits(8));
+
+                    await db.ref('redeem_history/' + key).update({
+                        status: "ĐÃ DUYỆT",
+                        cardCode: finalCode,
+                        serial: finalSerial,
+                        approvedAt: new Date().toLocaleString('vi-VN')
+                    });
+
+                    // Đồng bộ mã thẻ sang kho NKPay nếu cần kiểm tra
+                    try {
+                        await fetch(`${NKPAY_DB_URL}/nkpay_cards/${finalCode}.json`, {
+                            method: 'PUT',
+                            body: JSON.stringify({
+                                amount: parseInt(item.amount),
+                                creator: `TKILL_AUTO:${item.user}`,
+                                used: false,
+                                usedBy: null,
+                                usedTime: null,
+                                createdAt: new Date().toLocaleString('vi-VN')
+                            })
+                        });
+                    } catch (e) {}
+
+                    updatedAny = true;
+                    if (item.user && item.user.toLowerCase() === currentUser.toLowerCase()) {
+                        showToast(`🎉 Thẻ ${parseInt(item.amount).toLocaleString()}đ đã tự duyệt! Mã: ${finalCode}`);
+                    }
+                }
+            }
+
+            if (updatedAny && document.getElementById('view-history').classList.contains('active')) {
+                fetchHistoryFromFirebase();
+            }
+        }, 2000);
+
+        function fetchHistoryFromFirebase() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = `<div style="text-align:center; color:#aaa; font-size:12px;">Đang tải lịch sử của bạn...</div>`;
+            
+            db.ref('redeem_history').once('value').then(snapshot => {
+                list.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) { list.innerHTML = `<div style="text-align:center; color:#aaa; font-size:12px;">Chưa có lịch sử đổi NKCARD nào.</div>`; return; }
+
+                let foundCount = 0;
+                const nowMs = Date.now();
+
+                Object.keys(data).reverse().forEach(key => {
+                    let item = data[key];
+                    if (item.user && item.user.toLowerCase() === currentUser.toLowerCase()) {
+                        foundCount++;
+                        let remainSec = item.autoApproveAt ? Math.max(0, Math.ceil((item.autoApproveAt - nowMs) / 1000)) : 0;
+                        let isApproved = item.status === 'ĐÃ DUYỆT';
+                        let statusText = isApproved ? 'ĐÃ DUYỆT' : `TỰ DUYỆT SAU ${remainSec}S`;
+
+                        let card = document.createElement('div');
+                        card.className = 'card';
+                        card.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                <span style="font-family:'Orbitron'; color:#fcee0a; font-size:12px;">${Number(item.amount).toLocaleString()}đ NKCARD</span>
+                                <span style="font-size:11px; font-weight:bold; color:${isApproved ? '#00ff66' : '#00f0ff'};">${statusText}</span>
+                            </div>
+                            <p style="font-size:11px; color:#a0aec0;">Trừ: <b style="color:#fcee0a;">${Number(item.costXu).toLocaleString()} Xu</b></p>
+                            <p style="font-size:11px; color:#a0aec0;">Mã: <b style="color:#00ff66;">${isApproved ? item.cardCode : '••• Đang chờ 60s •••'}</b> | Seri: <b style="color:#00f0ff;">${isApproved ? item.serial : '••• Đang chờ 60s •••'}</b></p>
+                            <p style="font-size:9px; color:#6b7280; margin-top:3px;">${item.time}</p>
+                        `;
+                        list.appendChild(card);
+                    }
+                });
+
+                if (foundCount === 0) {
+                    list.innerHTML = `<div style="text-align:center; color:#aaa; font-size:12px;">Bạn chưa thực hiện lệnh đổi thẻ NKCARD nào.</div>`;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
