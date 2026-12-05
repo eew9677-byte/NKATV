@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TKILL.COM - Tap Xu, Tự Duyệt Thẻ & Đổi Xu Qua Tiền</title>
+    <title>TKILL.COM - Tap Xu, Chạy Ngầm & Đồng Hồ</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     
     <!-- FIREBASE SDK CDN -->
@@ -67,22 +67,27 @@
         .btn-action:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
         .btn-auto { width: 100%; background: linear-gradient(135deg, #00f0ff, #0077ff); color: #000; border: none; padding: 11px; border-radius: 8px; font-family: 'Orbitron'; font-weight: bold; font-size: 12px; cursor: pointer; text-align: center; margin-top: 8px; }
         .btn-auto.active { background: linear-gradient(135deg, #00ff66, #009933); color: #000; }
-        .warning-box { background: rgba(255,0,0,0.15); border: 1px solid #ff0000; color: #ff5555; padding: 10px; border-radius: 8px; font-size: 11px; font-weight: bold; text-align: center; line-height: 1.4; margin-bottom: 10px; width: 100%; }
+
+        .clock-display {
+            font-family: 'Orbitron'; font-size: 32px; font-weight: 900; color: #00f0ff;
+            background: #0b0e14; border: 2px solid #00f0ff; border-radius: 12px;
+            padding: 14px 18px; text-align: center; letter-spacing: 2px; margin: 10px 0;
+            box-shadow: 0 0 20px rgba(0,240,255,0.2);
+        }
 
         .card { width: 100%; max-width: 450px; background: #1a202c; border: 1px solid #2d3748; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
         .card select, .card input { width: 100%; background: #0b0e14; color: #fff; border: 1px solid #4a5568; padding: 9px; border-radius: 6px; font-size: 12px; margin-top: 5px; margin-bottom: 8px; outline: none; }
         .card label { font-size: 11px; color: #a0aec0; font-weight: bold; display: block; margin-top: 4px; }
 
-        #notiModal {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 700;
+        #returnPopupModal, #notiModal, #authErrorModal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.88);
             display: none; align-items: center; justify-content: center; padding: 20px;
         }
-        .noti-box { width: 100%; max-width: 400px; background: #1a202c; border: 2px solid #00f0ff; border-radius: 12px; padding: 20px; text-align: center; }
+        #returnPopupModal { z-index: 900; }
+        #authErrorModal { z-index: 850; }
+        #notiModal { z-index: 700; }
 
-        #authErrorModal {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 850;
-            display: none; align-items: center; justify-content: center; padding: 20px;
-        }
+        .modal-box { width: 100%; max-width: 390px; background: #1a202c; border: 2px solid #00f0ff; border-radius: 12px; padding: 20px; text-align: center; }
         .error-box { width: 100%; max-width: 380px; background: #1a202c; border: 2px solid #ff0055; border-radius: 12px; padding: 20px; text-align: center; }
 
         .toast { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); color: #00f0ff; padding: 8px 16px; border-radius: 20px; font-size: 11px; border: 1px solid #00f0ff; display: none; z-index: 800; text-align: center; white-space: nowrap; }
@@ -117,12 +122,13 @@
         <div id="side-menu">
             <div class="menu-title">MENU TKILL.COM</div>
             <div class="menu-item" onclick="switchView('home')">🏠 Trang Chủ Tap Xu</div>
+            <div class="menu-item" onclick="switchView('backgroundTap')" style="border-color:#00ff66; color:#00ff66;">🌙 Chạy Ngầm Tap</div>
+            <div class="menu-item" onclick="switchView('clock')" style="border-color:#00f0ff; color:#00f0ff;">⏱️ Đồng Hồ (Giờ/Phút/Giây)</div>
             <div class="menu-item" onclick="switchView('xuToCash')" style="border-color:#00ff66; color:#00ff66;">💰 Đổi Xu Qua Tiền (NKPay)</div>
             <div class="menu-item" onclick="switchView('cashout')" style="border-color:#ffe600; color:#ffe600;">💵 Gạch Thẻ Qua Tiền (NKPay)</div>
             <div class="menu-item" onclick="switchView('deposit')" style="border-color:#00f0ff; color:#00f0ff;">💳 Nạp Xu Qua NKCard (Auto)</div>
             <div class="menu-item" onclick="switchView('upgrade')">⚡ Nâng Cấp & Auto Tap</div>
             <div class="menu-item" onclick="switchView('giftcode')">🎁 Nhập Giftcode</div>
-            <div class="menu-item" onclick="switchView('shortlink')">🔗 Vượt Link 4M (+100 Xu)</div>
             <div class="menu-item" onclick="switchView('redeem')">🎁 Đổi Thẻ NKCARD (Auto 60s)</div>
             <div class="menu-item" onclick="switchView('history')">📜 Lịch Sử Đổi Thẻ Của Tôi</div>
             <div class="menu-item" onclick="switchView('profile')">👤 Thông Tin Cá Nhân & Đổi MK</div>
@@ -147,7 +153,48 @@
             <p style="font-size:10px; color:#6b7280; text-align:center;">💡 Auto-click & phím Enter thoải mái, không giới hạn tốc độ!</p>
         </div>
 
-        <!-- VIEW MỚI: ĐỔI XU QUA TIỀN MẶT VỀ VÍ NKPAY (500K XU = 23K VNĐ -> 200M XU) -->
+        <!-- VIEW: CHẠY NGẦM TAP -->
+        <div class="view-content" id="view-backgroundTap">
+            <h3 style="font-family:'Orbitron'; color:#00ff66; margin-top:5px;">CHẠY NGẦM TAP</h3>
+            <p style="font-size:11px; color:#a0aec0; margin-top:3px; text-align:center;">Chỉ tự tap ngầm & tính Xu kiếm được khi quay lại</p>
+
+            <div class="card" style="margin-top:12px; border-color:#00ff66; text-align:center;">
+                <p style="font-size:12px; color:#a0aec0;">Trạng thái chạy ngầm: <b id="bgStatusText" style="color:#ff5555;">ĐANG TẮT</b></p>
+                <p style="font-size:11px; color:#fcee0a; margin-top:6px;">Nhịp tap ngầm: <b id="bgRateLabel">2 Tap / giây</b></p>
+
+                <label style="text-align:left; margin-top:10px;">Tốc độ tap ngầm (lần tap / giây):</label>
+                <select id="bgTapsPerSecSelect" onchange="updateBgRateSetting()">
+                    <option value="1">1 Tap / giây</option>
+                    <option value="2" selected>2 Tap / giây</option>
+                    <option value="5">5 Tap / giây</option>
+                    <option value="10">10 Tap / giây</option>
+                </select>
+
+                <button class="btn-auto" id="btnToggleBgTap" onclick="toggleBackgroundTap()">▶️ BẬT CHẠY NGẦM TAP</button>
+                <p style="font-size:10px; color:#94a3b8; margin-top:10px; line-height:1.4;">
+                    Khi bật và rời trang/chuyển tab, hệ thống ghi nhận mốc thời gian. Khi quay lại sẽ hiện popup số Xu đã kiếm được và thời gian trôi qua.
+                </p>
+            </div>
+        </div>
+
+        <!-- VIEW: ĐỒNG HỒ (GIỜ / PHÚT / GIÂY) -->
+        <div class="view-content" id="view-clock">
+            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">ĐỒNG HỒ</h3>
+            <p style="font-size:11px; color:#a0aec0; margin-top:3px; text-align:center;">Đếm thời gian chạy ngầm / phiên theo Giờ : Phút : Giây</p>
+
+            <div class="card" style="margin-top:12px; border-color:#00f0ff; text-align:center;">
+                <div style="font-size:10px; color:#a0aec0; font-weight:bold;">GIỜ : PHÚT : GIÂY</div>
+                <div class="clock-display" id="hmsClockDisplay">00:00:00</div>
+                <p style="font-size:11px; color:#fcee0a;" id="clockSubInfo">Chế độ: Đang chờ bật chạy ngầm Tap</p>
+
+                <div style="display:flex; gap:8px; margin-top:12px;">
+                    <button class="btn-auto" style="margin-top:0;" onclick="toggleBackgroundTap()">🔄 BẬT / TẮT CHẠY NGẦM</button>
+                    <button class="btn-action" style="margin-top:0; background:#21262d; border:1px solid #4a5568; color:#fff;" onclick="resetClockCounter()">↺ ĐẶT LẠI</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: ĐỔI XU QUA TIỀN MẶT VỀ VÍ NKPAY (500K XU = 23K VNĐ -> 200M XU) -->
         <div class="view-content" id="view-xuToCash">
             <h3 style="font-family:'Orbitron'; color:#00ff66; margin-top:5px;">ĐỔI XU QUA TIỀN</h3>
             <p style="font-size:11px; color:#a0aec0; margin-top:3px; text-align:center;">Rút tiền mặt về ví <b>NKPay</b> (500.000 Xu = 23.000 VNĐ)</p>
@@ -282,18 +329,6 @@
             </div>
         </div>
 
-        <!-- VIEW 4: VƯỢT LINK 4M -->
-        <div class="view-content" id="view-shortlink">
-            <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">VƯỢT LINK 4M (+100 XU)</h3>
-            <div class="warning-box">
-                KHÔNG TẢI APP, KHÔNG TIN WEB CÁ CƯỢC, CỜ BẠC MẤT HẾT TÀI SẢN, LỪA ĐẢO!!!!!
-            </div>
-            <div class="card" style="text-align:center;">
-                <p style="font-size:11px; color:#a0aec0; margin-bottom:10px;">Số lần vượt link hôm nay: <span id="shortlinkCount" style="color:#00ff66;">0</span> / 3</p>
-                <button class="btn-action" id="vuotLinkBtn" onclick="startShortlinkProcess()">[ VUOTLINK4M ]</button>
-            </div>
-        </div>
-
         <!-- VIEW 5: ĐỔI THƯỞNG NKCARD (TỰ DUYỆT SAU 60S) -->
         <div class="view-content" id="view-redeem">
             <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-top:5px;">ĐỔI THẺ NKCARD</h3>
@@ -353,6 +388,18 @@
             </div>
         </div>
 
+        <!-- POPUP KHI QUAY LẠI SAU CHẠY NGẦM -->
+        <div id="returnPopupModal" onclick="hideReturnPopup()">
+            <div class="modal-box" style="border-color:#00ff66;" onclick="event.stopPropagation()">
+                <h3 style="font-family:'Orbitron'; color:#00ff66; margin-bottom:10px; font-size:15px;">🌙 TỔNG KẾT CHẠY NGẦM TAP</h3>
+                <p style="font-size:12px; color:#a0aec0; margin-bottom:6px;">Thời gian đã trôi qua:</p>
+                <p style="font-family:'Orbitron'; font-size:18px; color:#00f0ff; font-weight:bold; margin-bottom:12px;" id="popupElapsedTime">00:00:00</p>
+                <p style="font-size:12px; color:#a0aec0; margin-bottom:6px;">Số Xu đã kiếm được:</p>
+                <p style="font-family:'Orbitron'; font-size:20px; color:#fcee0a; font-weight:bold; margin-bottom:16px;" id="popupEarnedCoins">+0 Xu</p>
+                <button class="btn-action" style="margin-top:0; background:linear-gradient(135deg, #00ff66, #009933); color:#000;" onclick="hideReturnPopup()">NHẬN & ĐÓNG</button>
+            </div>
+        </div>
+
         <!-- AUTH ERROR MODAL -->
         <div id="authErrorModal" onclick="hideAuthError()">
             <div class="error-box" onclick="event.stopPropagation()">
@@ -364,7 +411,7 @@
 
         <!-- NOTIFICATION MODAL -->
         <div id="notiModal" onclick="hideNotiModal()">
-            <div class="noti-box" onclick="event.stopPropagation()">
+            <div class="modal-box" onclick="event.stopPropagation()">
                 <h3 style="font-family:'Orbitron'; color:#00f0ff; margin-bottom:10px; font-size:15px;">📢 THÔNG BÁO HỆ THỐNG</h3>
                 <p style="font-size:12px; color:#fff; line-height:1.5; margin-bottom:15px;" id="notiContent">Đang tải thông báo từ server...</p>
                 <button class="btn-action" style="margin-top:0;" onclick="hideNotiModal()">ĐÓNG</button>
@@ -387,7 +434,7 @@
         const AUTO_UPGRADE_UNLOCK_COST = 15000;
         const MIN_XU_CASHOUT = 500000;
         const MAX_XU_CASHOUT = 200000000;
-        const XU_TO_VND_RATE = 23000 / 500000; // 500,000 Xu = 23,000 VNĐ
+        const XU_TO_VND_RATE = 23000 / 500000;
 
         let currentUser = localStorage.getItem('tkill_user') || null;
         let currentUserId = localStorage.getItem('tkill_uid') || null;
@@ -396,13 +443,16 @@
             tapReward: 2,
             upgradeLevel: 1,
             upgradeCost: 3,
-            shortlinkToday: 0,
-            lastDate: "",
             autoUpgradeUnlocked: false,
             autoUpgradeEnabled: false
         };
 
-        let todayStr = new Date().toDateString();
+        let bgTapEnabled = localStorage.getItem('tkill_bg_enabled') === 'true';
+        let bgTapsPerSec = Number(localStorage.getItem('tkill_bg_tps') || 2);
+        let bgElapsedSeconds = Number(localStorage.getItem('tkill_bg_elapsed') || 0);
+        let bgLeftTimestamp = Number(localStorage.getItem('tkill_bg_left_at') || 0);
+
+        document.getElementById('bgTapsPerSecSelect').value = String(bgTapsPerSec);
 
         if (currentUser) {
             document.getElementById('authScreen').style.display = 'none';
@@ -447,8 +497,133 @@
             if (viewName === 'xuToCash') calcXuToCash();
             if (viewName === 'history') fetchHistoryFromFirebase();
             if (viewName === 'profile') loadProfileData();
+            if (viewName === 'backgroundTap' || viewName === 'clock') updateBgAndClockUI();
             if (viewName === 'home') updateUI();
         }
+
+        function formatHMS(totalSec) {
+            const safeSec = Math.max(0, Math.floor(totalSec));
+            const h = String(Math.floor(safeSec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((safeSec % 3600) / 60)).padStart(2, '0');
+            const s = String(safeSec % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function updateBgAndClockUI() {
+            const statusEl = document.getElementById('bgStatusText');
+            const rateEl = document.getElementById('bgRateLabel');
+            const btnEl = document.getElementById('btnToggleBgTap');
+            const clockEl = document.getElementById('hmsClockDisplay');
+            const clockSubEl = document.getElementById('clockSubInfo');
+
+            if (statusEl) {
+                statusEl.innerText = bgTapEnabled ? 'ĐANG BẬT' : 'ĐANG TẮT';
+                statusEl.style.color = bgTapEnabled ? '#00ff66' : '#ff5555';
+            }
+            if (rateEl) {
+                rateEl.innerText = `${bgTapsPerSec} Tap / giây (+${(bgTapsPerSec * userData.tapReward).toLocaleString()} Xu/s)`;
+            }
+            if (btnEl) {
+                btnEl.className = bgTapEnabled ? 'btn-auto active' : 'btn-auto';
+                btnEl.innerText = bgTapEnabled ? '⏸️ TẮT CHẠY NGẦM TAP' : '▶️ BẬT CHẠY NGẦM TAP';
+            }
+            if (clockEl) {
+                clockEl.innerText = formatHMS(bgElapsedSeconds);
+            }
+            if (clockSubEl) {
+                clockSubEl.innerText = bgTapEnabled
+                    ? `Đang chạy ngầm Tap (${bgTapsPerSec} Tap/s)`
+                    : 'Đang tạm dừng chạy ngầm Tap';
+            }
+        }
+
+        function updateBgRateSetting() {
+            bgTapsPerSec = Number(document.getElementById('bgTapsPerSecSelect').value) || 2;
+            localStorage.setItem('tkill_bg_tps', bgTapsPerSec);
+            updateBgAndClockUI();
+        }
+
+        function toggleBackgroundTap() {
+            if (!currentUser) { showToast("⚠️ Vui lòng đăng nhập!"); return; }
+            bgTapEnabled = !bgTapEnabled;
+            localStorage.setItem('tkill_bg_enabled', bgTapEnabled);
+            if (bgTapEnabled) {
+                bgLeftTimestamp = Date.now();
+                localStorage.setItem('tkill_bg_left_at', bgLeftTimestamp);
+                showToast("🌙 Đã bật Chạy Ngầm Tap!");
+            } else {
+                bgLeftTimestamp = 0;
+                localStorage.setItem('tkill_bg_left_at', 0);
+                showToast("⏸️ Đã tắt Chạy Ngầm Tap!");
+            }
+            updateBgAndClockUI();
+        }
+
+        function resetClockCounter() {
+            bgElapsedSeconds = 0;
+            localStorage.setItem('tkill_bg_elapsed', 0);
+            if (bgTapEnabled) {
+                bgLeftTimestamp = Date.now();
+                localStorage.setItem('tkill_bg_left_at', bgLeftTimestamp);
+            }
+            updateBgAndClockUI();
+            showToast("↺ Đã đặt lại đồng hồ về 00:00:00");
+        }
+
+        function hideReturnPopup() {
+            document.getElementById('returnPopupModal').style.display = 'none';
+        }
+
+        function settleAwayBackgroundTap() {
+            if (!currentUser || !bgTapEnabled) return;
+            const savedLeft = Number(localStorage.getItem('tkill_bg_left_at') || bgLeftTimestamp || 0);
+            if (!savedLeft) return;
+
+            const nowMs = Date.now();
+            const awaySec = Math.floor((nowMs - savedLeft) / 1000);
+            localStorage.setItem('tkill_bg_left_at', nowMs);
+            bgLeftTimestamp = nowMs;
+
+            if (awaySec > 0) {
+                const earnedCoins = awaySec * bgTapsPerSec * userData.tapReward;
+                bgElapsedSeconds += awaySec;
+                localStorage.setItem('tkill_bg_elapsed', bgElapsedSeconds);
+                userData.coins += earnedCoins;
+                saveUserDataToFirebase();
+                updateUI();
+                updateBgAndClockUI();
+
+                document.getElementById('popupElapsedTime').innerText = formatHMS(awaySec);
+                document.getElementById('popupEarnedCoins').innerText = `+${earnedCoins.toLocaleString()} Xu`;
+                document.getElementById('returnPopupModal').style.display = 'flex';
+            }
+        }
+
+        setInterval(() => {
+            if (!currentUser || !bgTapEnabled) return;
+            bgElapsedSeconds += 1;
+            localStorage.setItem('tkill_bg_elapsed', bgElapsedSeconds);
+            localStorage.setItem('tkill_bg_left_at', Date.now());
+            const stepCoins = bgTapsPerSec * userData.tapReward;
+            userData.coins += stepCoins;
+            updateUI();
+            updateBgAndClockUI();
+        }, 1000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (!bgTapEnabled) return;
+            if (document.hidden) {
+                const nowMs = Date.now();
+                bgLeftTimestamp = nowMs;
+                localStorage.setItem('tkill_bg_left_at', nowMs);
+            } else {
+                settleAwayBackgroundTap();
+            }
+        });
+
+        window.addEventListener('focus', () => {
+            if (bgTapEnabled) settleAwayBackgroundTap();
+        });
 
         function showNotiModal() {
             db.ref('system_announcement').once('value').then(snapshot => {
@@ -492,8 +667,6 @@
                     tapReward: 2,
                     upgradeLevel: 1,
                     upgradeCost: 3,
-                    shortlinkToday: 0,
-                    lastDate: todayStr,
                     autoUpgradeUnlocked: false,
                     autoUpgradeEnabled: false
                 };
@@ -534,6 +707,7 @@
             }
         }
 
+        let didSettleInitialAway = false;
         function initRealtimeSync() {
             if (!currentUser) return;
             let safeUsername = currentUser.replace(/[.#$\/\[\]]/g, "_");
@@ -546,22 +720,20 @@
                         tapReward: serverData.tapReward || 2,
                         upgradeLevel: serverData.upgradeLevel || 1,
                         upgradeCost: serverData.upgradeCost || 3,
-                        shortlinkToday: serverData.shortlinkToday || 0,
-                        lastDate: serverData.lastDate || "",
                         autoUpgradeUnlocked: Boolean(serverData.autoUpgradeUnlocked),
                         autoUpgradeEnabled: Boolean(serverData.autoUpgradeEnabled)
                     };
                 } else {
-                    userData = { coins: 0, tapReward: 2, upgradeLevel: 1, upgradeCost: 3, shortlinkToday: 0, lastDate: todayStr, autoUpgradeUnlocked: false, autoUpgradeEnabled: false };
+                    userData = { coins: 0, tapReward: 2, upgradeLevel: 1, upgradeCost: 3, autoUpgradeUnlocked: false, autoUpgradeEnabled: false };
                     syncToFirebase();
                 }
 
-                if (userData.lastDate !== todayStr) {
-                    userData.shortlinkToday = 0;
-                    userData.lastDate = todayStr;
-                    syncToFirebase();
-                }
                 updateUI();
+                updateBgAndClockUI();
+                if (!didSettleInitialAway) {
+                    didSettleInitialAway = true;
+                    settleAwayBackgroundTap();
+                }
             });
         }
 
@@ -583,7 +755,6 @@
             document.getElementById('upgradeLevel').innerText = `Cấp ${userData.upgradeLevel}`;
             document.getElementById('currentTapRate').innerText = `Mức thưởng: ${userData.tapReward} Xu / Tap`;
             document.getElementById('upgradeCostText').innerText = `Phí nâng cấp: ${userData.upgradeCost} Xu (+30% xu thưởng)`;
-            document.getElementById('shortlinkCount').innerText = userData.shortlinkToday;
             document.getElementById('homeUsernameDisplay').innerText = currentUser || "---";
 
             const availEl = document.getElementById('xuCashoutAvail');
@@ -612,7 +783,6 @@
             calcRequiredXu();
         }
 
-        // --- ĐỔI XU QUA TIỀN MẶT VỀ VÍ NKPAY (500,000 XU = 23,000 VNĐ -> 200,000,000 XU) ---
         function setXuCashoutPreset(val) {
             document.getElementById('xuCashoutInput').value = val;
             calcXuToCash();
@@ -736,7 +906,6 @@
             btn.innerText = '🚀 ĐỔI XU & BẮN TIỀN NKPAY NGAY';
         }
 
-        // --- AUTO NÂNG CẤP TAP (MỞ KHÓA 15.000 XU) ---
         function handleAutoUpgradeAction() {
             if (!currentUser) { showToast("⚠️ Vui lòng đăng nhập!"); return; }
 
@@ -772,7 +941,6 @@
             }
         }, 1000);
 
-        // --- GẠCH THẺ NKCARD QUA TIỀN MẶT VỀ STK NKPAY (CHIẾT KHẤU 3%) ---
         function calcCashoutNet() {
             const denom = parseInt(document.getElementById('cashoutDenom').value);
             const fee = Math.round(denom * 0.03);
@@ -931,7 +1099,6 @@
             btn.innerText = '💸 GẠCH THẺ & NHẬN TIỀN NGAY';
         }
 
-        // --- GẠCH THẺ NKCARD QUA XU ---
         async function depositViaNKCard() {
             const cardCode = document.getElementById('nkcardCodeInput').value.trim();
             const msgEl = document.getElementById('depositResultMsg');
@@ -1107,24 +1274,6 @@
             showToast("⚡ Nâng cấp thành công!");
         }
 
-        function startShortlinkProcess() {
-            if (userData.shortlinkToday >= 3) { showToast("⚠️ Đã đạt giới hạn 3 lần/ngày!"); return; }
-            let a = Math.floor(Math.random() * 8) + 1;
-            let b = Math.floor(Math.random() * 8) + 1;
-            let ans = prompt(`🤖 XÁC MINH ROBOT LINK4M:\nTính: ${a} + ${b} = ?`);
-            if (parseInt(ans) !== a + b) { showToast("❌ Sai phép tính!"); return; }
-
-            showToast("⏳ Đang kiểm tra vượt link (3s)...");
-            document.getElementById('vuotLinkBtn').style.pointerEvents = 'none';
-            setTimeout(() => {
-                userData.shortlinkToday += 1;
-                userData.coins += 100;
-                saveUserDataToFirebase();
-                document.getElementById('vuotLinkBtn').style.pointerEvents = 'auto';
-                showToast("🔥 Nhận +100 Xu thành công!");
-            }, 3000);
-        }
-
         function calcRequiredXu() {
             let amount = parseInt(document.getElementById('amountSelect').value);
             let requiredXu = amount * 20;
@@ -1148,7 +1297,7 @@
             saveUserDataToFirebase();
 
             let id = 'redeem_' + Date.now();
-            let autoApproveAt = Date.now() + 60000; // Tự duyệt sau 60 giây
+            let autoApproveAt = Date.now() + 60000;
             let generatedCode = generateRandomDigits(12);
             let generatedSerial = "NKSR" + generateRandomDigits(8);
 
@@ -1170,7 +1319,6 @@
             });
         }
 
-        // Quét tự duyệt các thẻ đã đủ 60 giây mỗi 2 giây
         setInterval(async () => {
             if (!currentUser) return;
             const snap = await db.ref('redeem_history').once('value');
@@ -1193,7 +1341,6 @@
                         approvedAt: new Date().toLocaleString('vi-VN')
                     });
 
-                    // Đồng bộ mã thẻ sang kho NKPay nếu cần kiểm tra
                     try {
                         await fetch(`${NKPAY_DB_URL}/nkpay_cards/${finalCode}.json`, {
                             method: 'PUT',
